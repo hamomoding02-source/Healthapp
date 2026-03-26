@@ -1,0 +1,80 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users
+    // Fields:
+    //   - uid: string (required)
+    //   - email: string (required)
+    //   - displayName: string
+    //   - photoURL: string
+    //   - role: string (volunteer/admin)
+    //   - createdAt: timestamp
+    //
+    // Collection: interactions
+    // Fields:
+    //   - volunteerUid: string (required)
+    //   - type: string (malnutrition/symptoms)
+    //   - patientName: string
+    //   - symptoms: string
+    //   - image: string
+    //   - analysis: string
+    //   - location: map { latitude: number, longitude: number }
+    //   - createdAt: timestamp
+    //
+    // ===============================================================
+
+    // Helper Functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isDocOwner() {
+      return isAuthenticated() && request.auth.uid == resource.data.volunteerUid;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && 
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+         (request.auth.token.email == "hamomoding02@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'email']) &&
+             data.uid is string &&
+             data.email is string &&
+             data.email.size() < 100;
+    }
+
+    function isValidInteraction(data) {
+      return data.keys().hasAll(['volunteerUid', 'type', 'createdAt']) &&
+             data.volunteerUid is string &&
+             data.volunteerUid == request.auth.uid &&
+             data.type in ['malnutrition', 'symptoms'] &&
+             (!('patientName' in data) || (data.patientName is string && data.patientName.size() < 100)) &&
+             (!('symptoms' in data) || (data.symptoms is string && data.symptoms.size() < 5000)) &&
+             (!('analysis' in data) || (data.analysis is string && data.analysis.size() < 10000));
+    }
+
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isOwner(userId) && isValidUser(request.resource.data) && (request.resource.data.role == 'volunteer' || isAdmin());
+      allow update: if isOwner(userId) && isValidUser(request.resource.data) && (request.resource.data.role == resource.data.role || isAdmin());
+    }
+
+    match /interactions/{interactionId} {
+      allow read: if isDocOwner() || isAdmin();
+      allow create: if isAuthenticated() && isValidInteraction(request.resource.data);
+      allow update: if isDocOwner() && isValidInteraction(request.resource.data);
+      allow delete: if isDocOwner() || isAdmin();
+    }
+  }
+}

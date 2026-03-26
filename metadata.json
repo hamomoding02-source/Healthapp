@@ -1,0 +1,5 @@
+{
+  "name": "HealthGuard AI",
+  "description": "AI-powered diagnostic tool for Community Health Volunteers, featuring malnutrition detection, symptom analysis, health center locator, and real-time outbreak alerts.",
+  "requestFramePermissions": ["camera", "geolocation"]
+}

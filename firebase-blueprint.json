@@ -1,0 +1,50 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Community Health Volunteer profile",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "role": { "type": "string", "enum": ["volunteer", "admin"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email"]
+    },
+    "Interaction": {
+      "title": "Interaction",
+      "description": "Record of a patient interaction",
+      "type": "object",
+      "properties": {
+        "volunteerUid": { "type": "string" },
+        "type": { "type": "string", "enum": ["malnutrition", "symptoms"] },
+        "patientName": { "type": "string" },
+        "symptoms": { "type": "string" },
+        "image": { "type": "string", "description": "Base64 image or reference" },
+        "analysis": { "type": "string", "description": "AI analysis result" },
+        "location": {
+          "type": "object",
+          "properties": {
+            "latitude": { "type": "number" },
+            "longitude": { "type": "number" }
+          }
+        },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["volunteerUid", "type", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "CHV profiles"
+    },
+    "/interactions/{interactionId}": {
+      "schema": "Interaction",
+      "description": "Patient interaction records"
+    }
+  }
+}
